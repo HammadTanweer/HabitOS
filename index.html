@@ -7,25 +7,33 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="bg-zinc-950 text-zinc-100 min-h-screen flex justify-center">
-  <main class="w-full max-w-md px-4 py-6 flex flex-col gap-6">
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex justify-center pb-24">
+  <main class="w-full max-w-md px-4 py-6 flex flex-col gap-5">
     <!-- Header -->
     <header class="flex items-center justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">HabitOS</h1>
         <p id="today-date" class="text-xs text-zinc-400 mt-0.5"></p>
       </div>
-      <div class="bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full flex items-center gap-1.5">
-        <span class="text-red-500 text-sm">🔥</span>
-        <span id="streak-count" class="font-semibold text-sm">0</span>
-        <span class="text-xs text-zinc-400">day streak</span>
+      <div class="flex items-center gap-2">
+        <div class="bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+          <span class="text-amber-400 text-xs">🪙</span>
+          <span id="coin-count" class="font-semibold text-xs">0</span>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+          <span class="text-red-500 text-xs">🔥</span>
+          <span id="streak-count" class="font-semibold text-xs">0</span>
+        </div>
       </div>
     </header>
 
     <!-- Level & XP Card -->
     <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
       <div class="flex items-center justify-between mb-2">
-        <span class="text-sm font-semibold">Level <span id="level-num">1</span></span>
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold">Level <span id="level-num">1</span></span>
+          <span id="rank-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-600/20 text-red-400 border border-red-600/30">E-Rank</span>
+        </div>
         <span class="text-xs text-zinc-400"><span id="xp-current">0</span> / <span id="xp-needed">100</span> XP</span>
       </div>
       <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
@@ -33,15 +41,81 @@
       </div>
     </section>
 
-    <!-- Daily Quests -->
-    <section class="flex flex-col gap-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400">Daily Quests</h2>
-        <span id="progress-text" class="text-xs text-zinc-500">0/0 done</span>
-      </div>
-      <div id="habit-list" class="flex flex-col gap-2.5"></div>
-    </section>
+    <!-- TAB 1: QUESTS -->
+    <div id="tab-quests" class="tab-panel flex flex-col gap-5">
+      <!-- 6 Core Pillars Grid -->
+      <section class="flex flex-col gap-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Six Core Pillars</h2>
+        <div id="pillars-grid" class="grid grid-cols-2 gap-2"></div>
+      </section>
+
+      <!-- Daily Quests List -->
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Daily Quests</h2>
+          <span id="progress-text" class="text-xs text-zinc-500">0/0 done</span>
+        </div>
+        <div id="habit-list" class="flex flex-col gap-2.5"></div>
+      </section>
+
+      <!-- Add Custom Quest Form -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">+ Add Custom Quest</h3>
+        <input id="new-title" type="text" placeholder="e.g., Walk 6,000 steps"
+          class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-red-600" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="new-pillar" class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-red-600">
+            <option value="Sleep">🌙 Sleep</option>
+            <option value="Water">💧 Water</option>
+            <option value="Exercise">💪 Exercise</option>
+            <option value="Mind">🧠 Mind</option>
+            <option value="Screen Time">📵 Screen Time</option>
+            <option value="Hygiene">🧼 Hygiene</option>
+          </select>
+          <input id="new-xp" type="number" min="5" max="200" value="25" placeholder="XP"
+            class="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-red-600" />
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+            <input id="new-required" type="checkbox" checked class="w-4 h-4 accent-red-600 rounded" />
+            Required for streak
+          </label>
+          <button id="add-habit-btn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
+            Add Quest
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- PLACEHOLDER TABS (We'll build these on Days 5-7) -->
+    <div id="tab-focus" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
+      Pomodoro Timer & Book Summaries coming on Day 5.
+    </div>
+    <div id="tab-health" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
+      Workout Logger, Water/Meal Tracker & Journal coming on Day 6.
+    </div>
+    <div id="tab-progress" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
+      66-Day Heatmap, Boss Fights & Mantra Cards coming on Days 4 & 7.
+    </div>
   </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-zinc-950/95 backdrop-blur border-t border-zinc-800 flex justify-center">
+    <div class="w-full max-w-md grid grid-cols-4 text-[11px] font-medium">
+      <button data-tab="quests" class="nav-btn py-3 text-red-500 flex flex-col items-center gap-0.5">
+        <span>⚔️</span><span>Quests</span>
+      </button>
+      <button data-tab="focus" class="nav-btn py-3 text-zinc-500 flex flex-col items-center gap-0.5">
+        <span>⏱️</span><span>Focus</span>
+      </button>
+      <button data-tab="health" class="nav-btn py-3 text-zinc-500 flex flex-col items-center gap-0.5">
+        <span>💪</span><span>Health</span>
+      </button>
+      <button data-tab="progress" class="nav-btn py-3 text-zinc-500 flex flex-col items-center gap-0.5">
+        <span>📊</span><span>Progress</span>
+      </button>
+    </div>
+  </nav>
 
   <script src="app.js"></script>
 </body>
