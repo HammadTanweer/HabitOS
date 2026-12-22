@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Life Reset</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex justify-center">
+  <main class="w-full max-w-md px-4 py-6 flex flex-col gap-6">
+    <!-- Header -->
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Life Reset</h1>
+        <p id="today-date" class="text-xs text-zinc-400 mt-0.5"></p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full flex items-center gap-1.5">
+        <span class="text-red-500 text-sm">🔥</span>
+        <span id="streak-count" class="font-semibold text-sm">0</span>
+        <span class="text-xs text-zinc-400">day streak</span>
+      </div>
+    </header>
+
+    <!-- Level & XP Card -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-sm font-semibold">Level <span id="level-num">1</span></span>
+        <span class="text-xs text-zinc-400"><span id="xp-current">0</span> / <span id="xp-needed">100</span> XP</span>
+      </div>
+      <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+        <div id="xp-bar" class="h-full bg-red-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </section>
+
+    <!-- Daily Quests -->
+    <section class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400">Daily Quests</h2>
+        <span id="progress-text" class="text-xs text-zinc-500">0/0 done</span>
+      </div>
+      <div id="habit-list" class="flex flex-col gap-2.5"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+/* Smooth tap feel on mobile */
+button, label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.habit-done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
