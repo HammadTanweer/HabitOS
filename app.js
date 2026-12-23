@@ -404,3 +404,165 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
 
 checkAutoRollover();
 render();
+// ==========================================
+// DAY 5: FOCUS TIMER & BOOK SUMMARIES
+// ==========================================
+const BOOK_SUMMARIES = [
+  {
+    id: "bk_atomic",
+    title: "Atomic Habits",
+    author: "James Clear",
+    mins: "3 min",
+    takeaways: [
+      "1% better every day compounds into massive long-term change.",
+      "Make good habits obvious, attractive, easy, and satisfying.",
+      "Focus on systems (daily quests), not just distant goals."
+    ]
+  },
+  {
+    id: "bk_deepwork",
+    title: "Deep Work",
+    author: "Cal Newport",
+    mins: "3 min",
+    takeaways: [
+      "Eliminate distractions to produce high-value work in less time.",
+      "Batch shallow tasks (texts, scrolling) into fixed windows.",
+      "End every workday with a clear shutdown routine."
+    ]
+  },
+  {
+    id: "bk_obstacle",
+    title: "The Obstacle Is the Way",
+    author: "Ryan Holiday",
+    mins: "2 min",
+    takeaways: [
+      "Separate what you can control from what you cannot.",
+      "Treat setbacks as training reps for discipline and patience.",
+      "Action cures anxiety—focus on the very next step."
+    ]
+  },
+  {
+    id: "bk_dopamine",
+    title: "Dopamine Nation",
+    author: "Dr. Anna Lembke",
+    mins: "3 min",
+    takeaways: [
+      "Endless cheap dopamine (reels, junk food) drains baseline drive.",
+      "Voluntary friction—exercise, cold water, reading—resets focus.",
+      "A 24–72 hour reset from overstimulation restores motivation."
+    ]
+  }
+];
+
+if (!state.user.focusSessions) state.user.focusSessions = 0;
+if (!state.user.readBooks) state.user.readBooks = [];
+
+let timerSeconds = 25 * 60;
+let timerInterval = null;
+let selectedMinutes = 25;
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+  const s = String(timerSeconds % 60).padStart(2, "0");
+  document.getElementById("timer-display").textContent = `${m}:${s}`;
+  document.getElementById("focus-count").textContent = state.user.focusSessions || 0;
+}
+
+document.querySelectorAll(".timer-preset").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (timerInterval) return; // Don't switch while running
+    selectedMinutes = parseInt(btn.dataset.mins, 10);
+    timerSeconds = selectedMinutes * 60;
+    document.querySelectorAll(".timer-preset").forEach((b) => {
+      b.className = "timer-preset bg-zinc-950 border border-zinc-800 text-xs font-medium py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100";
+    });
+    btn.className = "timer-preset bg-red-600/20 border border-red-600/40 text-xs font-semibold py-1.5 rounded-lg text-red-400";
+    updateTimerDisplay();
+  });
+});
+
+document.getElementById("timer-start-btn").addEventListener("click", (e) => {
+  const btn = e.target;
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    btn.textContent = "Resume Focus";
+    return;
+  }
+  btn.textContent = "Pause";
+  timerInterval = setInterval(() => {
+    timerSeconds -= 1;
+    updateTimerDisplay();
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      btn.textContent = "Start Focus";
+      timerSeconds = selectedMinutes * 60;
+      if (selectedMinutes >= 15) {
+        state.user.focusSessions = (state.user.focusSessions || 0) + 1;
+        applyXp(30, "Mind", true);
+        damageBoss(30);
+        state.user.lastLog = `Focus session complete! +30 Mind XP & 30 Boss DMG.`;
+        saveState();
+        render();
+      }
+      updateTimerDisplay();
+    }
+  }, 1000);
+});
+
+document.getElementById("timer-reset-btn").addEventListener("click", () => {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerSeconds = selectedMinutes * 60;
+  document.getElementById("timer-start-btn").textContent = "Start Focus";
+  updateTimerDisplay();
+});
+
+function renderBooks() {
+  const container = document.getElementById("books-list");
+  if (!container) return;
+  container.innerHTML = "";
+  const readList = state.user.readBooks || [];
+
+  BOOK_SUMMARIES.forEach((book) => {
+    const isRead = readList.includes(book.id);
+    const card = document.createElement("div");
+    card.className = "bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-2.5";
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold">${book.title}</h3>
+          <p class="text-[11px] text-zinc-400">${book.author} • ${book.mins}</p>
+        </div>
+        <button data-book="${book.id}" class="read-book-btn text-[11px] font-semibold px-3 py-1 rounded-lg transition ${
+          isRead
+            ? "bg-emerald-600/20 text-emerald-400 border border-emerald-600/30 cursor-default"
+            : "bg-red-600 hover:bg-red-500 text-white"
+        }">
+          ${isRead ? "Read ✓" : "Claim +15 XP"}
+        </button>
+      </div>
+      <ul class="text-xs text-zinc-300 space-y-1.5 list-disc list-inside">
+        ${book.takeaways.map((t) => `<li>${t}</li>`).join("")}
+      </ul>
+    `;
+    const btn = card.querySelector(".read-book-btn");
+    if (!isRead) {
+      btn.addEventListener("click", () => {
+        if (!state.user.readBooks) state.user.readBooks = [];
+        state.user.readBooks.push(book.id);
+        applyXp(15, "Mind", true);
+        damageBoss(15);
+        state.user.lastLog = `Read "${book.title}" summary! +15 Mind XP.`;
+        saveState();
+        render();
+        renderBooks();
+      });
+    }
+    container.appendChild(card);
+  });
+}
+
+updateTimerDisplay();
+renderBooks();
