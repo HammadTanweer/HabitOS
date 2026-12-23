@@ -566,3 +566,238 @@ function renderBooks() {
 
 updateTimerDisplay();
 renderBooks();
+// ==========================================
+// DAY 6: HEALTH & MIND TAB
+// ==========================================
+const WORKOUTS = [
+  { id: "w_push1", name: "Push-Ups", sets: "3 × 15 reps", group: "Push" },
+  { id: "w_push2", name: "Pike Push-Ups", sets: "3 × 10 reps", group: "Push" },
+  { id: "w_pull1", name: "Inverted / Doorway Rows", sets: "3 × 12 reps", group: "Pull" },
+  { id: "w_pull2", name: "Superman Holds", sets: "3 × 30 sec", group: "Pull" },
+  { id: "w_leg1", name: "Bodyweight Squats", sets: "3 × 20 reps", group: "Legs" },
+  { id: "w_leg2", name: "Walking Lunges", sets: "3 × 12 / leg", group: "Legs" },
+  { id: "w_core1", name: "Plank", sets: "3 × 45 sec", group: "Core" },
+  { id: "w_core2", name: "Dead Bugs", sets: "3 × 12 reps", group: "Core" }
+];
+
+if (state.user.waterLogged === undefined) state.user.waterLogged = 0;
+if (!state.user.meals) state.user.meals = [];
+if (!state.user.completedWorkouts) state.user.completedWorkouts = [];
+if (!state.user.journalEntries) state.user.journalEntries = [];
+
+let activeMuscleFilter = "All";
+
+// --- Hydration ---
+function renderHydration() {
+  const target = getScaledTarget(
+    state.plan.water.now,
+    state.plan.water.goal,
+    state.user.challengeDay || 1,
+    1
+  );
+  const logged = Math.round((state.user.waterLogged || 0) * 100) / 100;
+  document.getElementById("water-logged").textContent = logged;
+  document.getElementById("water-target").textContent = target;
+  document.getElementById("water-bar").style.width = `${Math.min(100, (logged / target) * 100)}%`;
+}
+
+document.querySelectorAll(".water-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const add = parseFloat(btn.dataset.water);
+    state.user.waterLogged = Math.round(((state.user.waterLogged || 0) + add) * 100) / 100;
+    const target = getScaledTarget(state.plan.water.now, state.plan.water.goal, state.user.challengeDay || 1, 1);
+    if (state.user.waterLogged >= target) {
+      const waterQuest = state.habits.find((h) => h.id === "sys_water");
+      if (waterQuest && !waterQuest.done) {
+        waterQuest.done = true;
+        applyXp(waterQuest.xpReward, "Water");
+        damageBoss(waterQuest.xpReward);
+        state.user.lastLog = "Daily water goal hit! Water quest auto-completed.";
+      }
+    }
+    saveState();
+    render();
+    renderHydration();
+  });
+});
+
+document.getElementById("water-reset-btn").addEventListener("click", () => {
+  state.user.waterLogged = 0;
+  saveState();
+  renderHydration();
+});
+
+// --- Meals ---
+function renderMeals() {
+  const list = document.getElementById("meal-list");
+  list.innerHTML = "";
+  let total = 0;
+  (state.user.meals || []).forEach((m, idx) => {
+    total += m.cal;
+    const row = document.createElement("div");
+    row.className = "flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs";
+    row.innerHTML = `
+      <span>${m.name}</span>
+      <div class="flex items-center gap-2">
+        <span class="text-amber-400">${m.cal} kcal</span>
+        <button class="text-zinc-600 hover:text-red-500">✕</button>
+      </div>
+    `;
+    row.querySelector("button").addEventListener("click", () => {
+      state.user.meals.splice(idx, 1);
+      saveState();
+      renderMeals();
+    });
+    list.appendChild(row);
+  });
+  document.getElementById("cal-total").textContent = total;
+}
+
+document.getElementById("add-meal-btn").addEventListener("click", () => {
+  const name = document.getElementById("meal-name").value.trim();
+  const cal = parseInt(document.getElementById("meal-cal").value, 10) || 0;
+  if (!name) return;
+  if (!state.user.meals) state.user.meals = [];
+  state.user.meals.push({ name, cal });
+  document.getElementById("meal-name").value = "";
+  document.getElementById("meal-cal").value = "";
+  saveState();
+  renderMeals();
+});
+
+// --- Workout Logger ---
+function renderWorkouts() {
+  const list = document.getElementById("workout-list");
+  list.innerHTML = "";
+  const doneList = state.user.completedWorkouts || [];
+  const filtered = activeMuscleFilter === "All"
+    ? WORKOUTS
+    : WORKOUTS.filter((w) => w.group === activeMuscleFilter);
+
+  filtered.forEach((w) => {
+    const isDone = doneList.includes(w.id);
+    const row = document.createElement("div");
+    row.className = "flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5";
+    row.innerHTML = `
+      <div>
+        <p class="text-xs font-semibold ${isDone ? "line-through text-zinc-500" : ""}">${w.name}</p>
+        <p class="text-[10px] text-zinc-500">${w.group} • ${w.sets}</p>
+      </div>
+      <button class="text-[11px] font-semibold px-3 py-1 rounded-lg transition ${
+        isDone
+          ? "bg-emerald-600/20 text-emerald-400 border border-emerald-600/30"
+          : "bg-red-600 hover:bg-red-500 text-white"
+      }">${isDone ? "Done ✓" : "Log"}</button>
+    `;
+    if (!isDone) {
+      row.querySelector("button").addEventListener("click", () => {
+        if (!state.user.completedWorkouts) state.user.completedWorkouts = [];
+        state.user.completedWorkouts.push(w.id);
+        applyXp(25, "Exercise", true);
+        damageBoss(25);
+        state.user.lastLog = `Logged ${w.name}! +25 Exercise XP.`;
+        saveState();
+        render();
+        renderWorkouts();
+      });
+    }
+    list.appendChild(row);
+  });
+}
+
+document.querySelectorAll(".muscle-filter").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    activeMuscleFilter = btn.dataset.group;
+    document.querySelectorAll(".muscle-filter").forEach((b) => {
+      b.className = "muscle-filter bg-zinc-950 border border-zinc-800 text-zinc-400 text-[11px] font-medium px-2.5 py-1 rounded-lg";
+    });
+    btn.className = "muscle-filter bg-red-600/20 border border-red-600/40 text-red-400 text-[11px] font-semibold px-2.5 py-1 rounded-lg";
+    renderWorkouts();
+  });
+});
+
+// --- Box Breathing Timer ---
+let breathTimer = null;
+const PHASES = ["Inhale", "Hold", "Exhale", "Hold"];
+document.getElementById("breath-start-btn").addEventListener("click", (e) => {
+  const btn = e.target;
+  if (breathTimer) {
+    clearInterval(breathTimer);
+    breathTimer = null;
+    btn.textContent = "Start Breathing Session";
+    document.getElementById("breath-phase").textContent = "Ready";
+    document.getElementById("breath-count").textContent = "4";
+    return;
+  }
+
+  let phaseIdx = 0;
+  let secLeft = 4;
+  let cycles = 0;
+  btn.textContent = "Stop";
+  document.getElementById("breath-phase").textContent = PHASES[phaseIdx];
+  document.getElementById("breath-count").textContent = secLeft;
+  document.getElementById("breath-cycles").textContent = cycles;
+
+  breathTimer = setInterval(() => {
+    secLeft -= 1;
+    if (secLeft <= 0) {
+      phaseIdx += 1;
+      if (phaseIdx >= PHASES.length) {
+        phaseIdx = 0;
+        cycles += 1;
+        document.getElementById("breath-cycles").textContent = cycles;
+        if (cycles >= 3) {
+          clearInterval(breathTimer);
+          breathTimer = null;
+          btn.textContent = "Start Breathing Session";
+          document.getElementById("breath-phase").textContent = "Complete! +15 XP";
+          applyXp(15, "Mind", true);
+          saveState();
+          render();
+          return;
+        }
+      }
+      secLeft = 4;
+      document.getElementById("breath-phase").textContent = PHASES[phaseIdx];
+    }
+    document.getElementById("breath-count").textContent = secLeft;
+  }, 1000);
+});
+
+// --- Daily Journal ---
+function renderJournal() {
+  const container = document.getElementById("journal-entries");
+  container.innerHTML = "";
+  (state.user.journalEntries || []).slice().reverse().forEach((entry) => {
+    const card = document.createElement("div");
+    card.className = "bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-xs flex flex-col gap-1";
+    card.innerHTML = `
+      <span class="text-[10px] text-zinc-500">${entry.date}</span>
+      <p class="text-zinc-300">${entry.text}</p>
+    `;
+    container.appendChild(card);
+  });
+}
+
+document.getElementById("save-journal-btn").addEventListener("click", () => {
+  const input = document.getElementById("journal-input");
+  const text = input.value.trim();
+  if (!text) return;
+  if (!state.user.journalEntries) state.user.journalEntries = [];
+  state.user.journalEntries.push({
+    date: new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+    text
+  });
+  input.value = "";
+  applyXp(20, "Mind", true);
+  damageBoss(20);
+  state.user.lastLog = "Journal saved! +20 Mind XP.";
+  saveState();
+  render();
+  renderJournal();
+});
+
+renderHydration();
+renderMeals();
+renderWorkouts();
+renderJournal();
