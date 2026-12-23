@@ -92,14 +92,53 @@
     </div>
 
     <!-- PLACEHOLDER TABS (Days 5 & 6) -->
-    <div id="tab-focus" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
-      Pomodoro Timer & Book Summaries coming on Day 5.
+   <!-- TAB 2: FOCUS -->
+    <div id="tab-focus" class="tab-panel hidden flex flex-col gap-5">
+      <!-- Pomodoro Timer Card -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex flex-col items-center gap-4">
+        <div class="flex items-center justify-between w-full">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Focus Timer</h2>
+          <span class="text-[10px] font-semibold text-red-400 bg-red-600/15 border border-red-600/30 px-2 py-0.5 rounded-full">
+            +30 XP / session
+          </span>
+        </div>
+
+        <!-- Preset Buttons -->
+        <div class="grid grid-cols-4 gap-2 w-full">
+          <button data-mins="5" class="timer-preset bg-zinc-950 border border-zinc-800 text-xs font-medium py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100">5m</button>
+          <button data-mins="25" class="timer-preset bg-red-600/20 border border-red-600/40 text-xs font-semibold py-1.5 rounded-lg text-red-400">25m</button>
+          <button data-mins="45" class="timer-preset bg-zinc-950 border border-zinc-800 text-xs font-medium py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100">45m</button>
+          <button data-mins="60" class="timer-preset bg-zinc-950 border border-zinc-800 text-xs font-medium py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100">60m</button>
+        </div>
+
+        <!-- Countdown Display -->
+        <div id="timer-display" class="text-5xl font-mono font-bold tracking-wider py-2">25:00</div>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-3 w-full">
+          <button id="timer-start-btn" class="flex-1 bg-red-600 hover:bg-red-500 text-white text-sm font-semibold py-2.5 rounded-xl transition">
+            Start Focus
+          </button>
+          <button id="timer-reset-btn" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium px-4 py-2.5 rounded-xl transition">
+            Reset
+          </button>
+        </div>
+        <p id="focus-status" class="text-[11px] text-zinc-500">Sessions completed: <strong id="focus-count" class="text-zinc-200">0</strong></p>
+      </section>
+
+      <!-- Bite-Sized Book Summaries -->
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Bite-Sized Book Summaries</h2>
+          <span class="text-[11px] text-zinc-500">3-min reads</span>
+        </div>
+        <div id="books-list" class="flex flex-col gap-3"></div>
+      </section>
     </div>
     <div id="tab-health" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
       Workout Logger, Water/Meal Tracker & Journal coming on Day 6.
     </div>
 
-    <!-- TAB 4: PROGRESS -->
     <!-- TAB 4: PROGRESS -->
     <div id="tab-progress" class="tab-panel hidden flex flex-col gap-4">
       <!-- Boss Fight Card -->
