@@ -801,3 +801,148 @@ renderHydration();
 renderMeals();
 renderWorkouts();
 renderJournal();
+// ==========================================
+// DAY 7: HEATMAP, RANKS, MANTRAS, BACKUP & PWA
+// ==========================================
+const RANK_TIERS = [
+  { name: "E-Rank", minLevel: 1 },
+  { name: "D-Rank", minLevel: 4 },
+  { name: "C-Rank", minLevel: 7 },
+  { name: "B-Rank", minLevel: 12 },
+  { name: "A-Rank", minLevel: 18 },
+  { name: "S-Rank", minLevel: 25 }
+];
+
+const MANTRAS = [
+  { theme: "Discipline", unlockLevel: 1, quote: "You don't need motivation. You need a system and a deadline." },
+  { theme: "Focus", unlockLevel: 2, quote: "Guard your attention like currency. Every scroll has a price." },
+  { theme: "Strength", unlockLevel: 4, quote: "Hard choices today build an easy life tomorrow." },
+  { theme: "Confidence", unlockLevel: 7, quote: "Self-respect is built by keeping the small promises you make to yourself." },
+  { theme: "Wisdom", unlockLevel: 12, quote: "Consistency beats intensity every single time." }
+];
+
+function renderHeatmap() {
+  const grid = document.getElementById("heatmap-grid");
+  if (!grid) return;
+  grid.innerHTML = "";
+  const currentDay = state.user.challengeDay || 1;
+  let cleared = 0;
+
+  for (let i = 1; i <= 66; i++) {
+    const cell = document.createElement("div");
+    let colorClass = "bg-zinc-800/70";
+    if (i < currentDay) {
+      colorClass = "bg-emerald-500/80";
+      cleared++;
+    } else if (i === currentDay) {
+      colorClass = "bg-red-500 ring-2 ring-red-400/50";
+    }
+    cell.className = `aspect-square rounded-sm ${colorClass}`;
+    cell.title = `Day ${i}`;
+    grid.appendChild(cell);
+  }
+  document.getElementById("heatmap-summary").textContent = `${cleared} / 66 cleared`;
+}
+
+function renderRankLadder() {
+  const ladder = document.getElementById("rank-ladder");
+  if (!ladder) return;
+  ladder.innerHTML = "";
+  const lvl = state.user.level || 1;
+  const activeRank = getRank(lvl);
+
+  RANK_TIERS.forEach((tier) => {
+    const isCurrent = tier.name === activeRank;
+    const isUnlocked = lvl >= tier.minLevel;
+    const card = document.createElement("div");
+    card.className = `rounded-xl p-2 text-center border text-xs ${
+      isCurrent
+        ? "bg-red-600/20 border-red-500 text-red-400 font-bold"
+        : isUnlocked
+          ? "bg-zinc-950 border-zinc-700 text-zinc-200"
+          : "bg-zinc-950 border-zinc-800/60 text-zinc-600"
+    }`;
+    card.innerHTML = `
+      <p>${tier.name}</p>
+      <p class="text-[9px] mt-0.5">Lv.${tier.minLevel}+</p>
+    `;
+    ladder.appendChild(card);
+  });
+}
+
+function renderMantras() {
+  const container = document.getElementById("mantra-cards");
+  if (!container) return;
+  container.innerHTML = "";
+  const lvl = state.user.level || 1;
+
+  MANTRAS.forEach((m) => {
+    const unlocked = lvl >= m.unlockLevel;
+    const card = document.createElement("div");
+    card.className = `rounded-xl p-3 border text-xs ${
+      unlocked
+        ? "bg-zinc-950 border-zinc-800 text-zinc-200"
+        : "bg-zinc-950/50 border-zinc-800/50 text-zinc-600"
+    }`;
+    card.innerHTML = `
+      <div class="flex items-center justify-between mb-1">
+        <span class="font-bold uppercase tracking-wider text-[10px] ${unlocked ? "text-red-400" : "text-zinc-600"}">${m.theme}</span>
+        <span class="text-[10px]">${unlocked ? "Unlocked" : `Lv.${m.unlockLevel}`}</span>
+      </div>
+      <p class="italic">${unlocked ? `"${m.quote}"` : "Reach the required level to reveal this mantra."}</p>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// Export JSON
+document.getElementById("export-btn")?.addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `HabitOS-backup-${new Date().toISOString().split("T")[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Import JSON
+document.getElementById("import-input")?.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (imported.user && imported.habits) {
+        state = imported;
+        saveState();
+        render();
+        renderHydration();
+        renderMeals();
+        renderWorkouts();
+        renderJournal();
+        renderBooks();
+        renderHeatmap();
+        renderRankLadder();
+        renderMantras();
+        state.user.lastLog = "Backup restored successfully!";
+        document.getElementById("system-log").textContent = state.user.lastLog;
+      }
+    } catch {
+      alert("Invalid backup file.");
+    }
+  };
+  reader.readAsText(file);
+});
+
+// Register Service Worker for Offline PWA
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+renderHeatmap();
+renderRankLadder();
+renderMantras();
