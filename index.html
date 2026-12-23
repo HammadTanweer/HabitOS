@@ -135,8 +135,81 @@
         <div id="books-list" class="flex flex-col gap-3"></div>
       </section>
     </div>
-    <div id="tab-health" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
-      Workout Logger, Water/Meal Tracker & Journal coming on Day 6.
+    <!-- TAB 3: HEALTH & MIND -->
+    <div id="tab-health" class="tab-panel hidden flex flex-col gap-5">
+      <!-- Hydration & Meals -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">💧 Hydration</h2>
+          <span class="text-xs text-zinc-300"><strong id="water-logged">0</strong> / <span id="water-target">2.5</span> L</span>
+        </div>
+        <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
+          <div id="water-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-water="0.25" class="water-btn bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold py-2 rounded-xl text-sky-400 transition">+250 ml</button>
+          <button data-water="0.5" class="water-btn bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold py-2 rounded-xl text-sky-400 transition">+500 ml</button>
+          <button id="water-reset-btn" class="bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium py-2 rounded-xl text-zinc-400 transition">Reset</button>
+        </div>
+
+        <!-- Meal / Calorie Log -->
+        <div class="pt-3 border-t border-zinc-800/80 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-zinc-300">🍽️ Meals Today</span>
+            <span class="text-[11px] text-zinc-400"><strong id="cal-total" class="text-amber-400">0</strong> kcal</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="meal-name" type="text" placeholder="Meal (e.g. Paneer roll)" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-red-600" />
+            <input id="meal-cal" type="number" placeholder="kcal" min="0" class="w-20 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-red-600" />
+            <button id="add-meal-btn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition">+</button>
+          </div>
+          <div id="meal-list" class="flex flex-col gap-1.5"></div>
+        </div>
+      </section>
+
+      <!-- Workout & Exercise Logger -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">💪 Workout Logger</h2>
+          <span class="text-[10px] text-red-400 font-semibold">+25 XP / workout</span>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto pb-1">
+          <button data-group="All" class="muscle-filter bg-red-600/20 border border-red-600/40 text-red-400 text-[11px] font-semibold px-2.5 py-1 rounded-lg">All</button>
+          <button data-group="Push" class="muscle-filter bg-zinc-950 border border-zinc-800 text-zinc-400 text-[11px] font-medium px-2.5 py-1 rounded-lg">Push</button>
+          <button data-group="Pull" class="muscle-filter bg-zinc-950 border border-zinc-800 text-zinc-400 text-[11px] font-medium px-2.5 py-1 rounded-lg">Pull</button>
+          <button data-group="Legs" class="muscle-filter bg-zinc-950 border border-zinc-800 text-zinc-400 text-[11px] font-medium px-2.5 py-1 rounded-lg">Legs</button>
+          <button data-group="Core" class="muscle-filter bg-zinc-950 border border-zinc-800 text-zinc-400 text-[11px] font-medium px-2.5 py-1 rounded-lg">Core</button>
+        </div>
+        <div id="workout-list" class="flex flex-col gap-2"></div>
+      </section>
+
+      <!-- Guided Box Breathing -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col items-center gap-3">
+        <div class="flex items-center justify-between w-full">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">🌬️ Box Breathing (4-4-4-4)</h2>
+          <span class="text-[11px] text-zinc-500">3 cycles = +15 XP</span>
+        </div>
+        <div id="breath-phase" class="text-lg font-bold text-emerald-400">Ready</div>
+        <div id="breath-count" class="text-3xl font-mono font-bold text-zinc-200">4</div>
+        <p class="text-[11px] text-zinc-500">Cycles completed: <strong id="breath-cycles" class="text-zinc-200">0</strong> / 3</p>
+        <button id="breath-start-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2.5 rounded-xl transition">
+          Start Breathing Session
+        </button>
+      </section>
+
+      <!-- Daily Journal -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">📓 Daily Journal</h2>
+          <span class="text-[10px] text-red-400 font-semibold">+20 Mind XP</span>
+        </div>
+        <textarea id="journal-input" rows="3" placeholder="What went well today? What will you improve tomorrow?"
+          class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-xs focus:outline-none focus:border-red-600 resize-none"></textarea>
+        <button id="save-journal-btn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold py-2.5 rounded-xl transition">
+          Save Entry & Claim +20 XP
+        </button>
+        <div id="journal-entries" class="flex flex-col gap-2 max-h-48 overflow-y-auto"></div>
+      </section>
     </div>
 
     <!-- TAB 4: PROGRESS -->
