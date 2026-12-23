@@ -1,4 +1,4 @@
-const STORAGE_KEY = "habitOS_data_v3";
+const STORAGE_KEY = "habitOS_data_v4";
 
 const PILLARS = {
   Sleep: "🌙",
@@ -8,6 +8,21 @@ const PILLARS = {
   "Screen Time": "📵",
   Hygiene: "🧼"
 };
+
+const BOSSES = [
+  { name: "Procrastination Wraith", maxHp: 120, xpReward: 100, coinReward: 60 },
+  { name: "Doomscroll Golem", maxHp: 180, xpReward: 140, coinReward: 80 },
+  { name: "Sleep Deprivation Shade", maxHp: 240, xpReward: 180, coinReward: 100 },
+  { name: "Comfort Zone Leviathan", maxHp: 320, xpReward: 250, coinReward: 150 }
+];
+
+function getLogicalDateString(rolloverHour = 4) {
+  const now = new Date();
+  if (now.getHours() < rolloverHour) {
+    now.setDate(now.getDate() - 1);
+  }
+  return now.toISOString().split("T")[0];
+}
 
 const defaultState = {
   user: {
@@ -21,7 +36,11 @@ const defaultState = {
     rolloverHour: 4,
     onboardingDone: false,
     challengeDay: 1,
-    lastActiveDate: new Date().toISOString().split("T")[0]
+    lastActiveDate: getLogicalDateString(4),
+    bossIndex: 0,
+    bossHp: BOSSES[0].maxHp,
+    bossesDefeated: 0,
+    lastLog: ""
   },
   plan: {
     water: { now: 1.5, goal: 3.0 },
@@ -68,10 +87,9 @@ function getRank(level) {
   return "E-Rank";
 }
 
-// Progressive Overload formula (scales weekly from Week 1 to Week 10 / Day 66)
 function getScaledTarget(now, goal, day, decimals = 1) {
   const week = Math.min(Math.floor((day - 1) / 7) + 1, 10);
-  const progress = (week - 1) / 9; // 0.0 on Week 1 -> 1.0 on Week 10
+  const progress = (week - 1) / 9;
   const val = now + (goal - now) * progress;
   const factor = Math.pow(10, decimals);
   return Math.round(val * factor) / factor;
@@ -87,78 +105,29 @@ function generateScaledQuests(preserveCustom = true) {
   const readTarget = Math.round(getScaledTarget(p.read.now, p.read.goal, d, 0));
   const screenTarget = getScaledTarget(p.screen.now, p.screen.goal, d, 1);
 
-  const customHabits = preserveCustom
-    ? state.habits.filter((h) => !h.isSystem)
-    : [];
-
+  const customHabits = preserveCustom ? state.habits.filter((h) => !h.isSystem) : [];
   const prevDone = {};
   state.habits.forEach((h) => {
     if (h.isSystem) prevDone[h.id] = h.done;
   });
 
   const systemHabits = [
-    {
-      id: "sys_sleep",
-      isSystem: true,
-      title: `Sleep ${sleepTarget}+ Hours`,
-      pillar: "Sleep",
-      xpReward: 25,
-      requiredForStreak: true,
-      done: !!prevDone.sys_sleep
-    },
-    {
-      id: "sys_water",
-      isSystem: true,
-      title: `Drink ${waterTarget}L Water`,
-      pillar: "Water",
-      xpReward: 20,
-      requiredForStreak: true,
-      done: !!prevDone.sys_water
-    },
-    {
-      id: "sys_ex",
-      isSystem: true,
-      title: `${exTarget} min Exercise / Mobility`,
-      pillar: "Exercise",
-      xpReward: 30,
-      requiredForStreak: true,
-      done: !!prevDone.sys_ex
-    },
-    {
-      id: "sys_read",
-      isSystem: true,
-      title: `Read ${readTarget} Pages`,
-      pillar: "Mind",
-      xpReward: 25,
-      requiredForStreak: true,
-      done: !!prevDone.sys_read
-    },
-    {
-      id: "sys_screen",
-      isSystem: true,
-      title: `Screen Time under ${screenTarget} hrs`,
-      pillar: "Screen Time",
-      xpReward: 20,
-      requiredForStreak: false,
-      done: !!prevDone.sys_screen
-    },
-    {
-      id: "sys_hygiene",
-      isSystem: true,
-      title: "Skincare & Haircare Routine",
-      pillar: "Hygiene",
-      xpReward: 20,
-      requiredForStreak: true,
-      done: !!prevDone.sys_hygiene
-    }
+    { id: "sys_sleep", isSystem: true, title: `Sleep ${sleepTarget}+ Hours`, pillar: "Sleep", xpReward: 25, requiredForStreak: true, done: !!prevDone.sys_sleep },
+    { id: "sys_water", isSystem: true, title: `Drink ${waterTarget}L Water`, pillar: "Water", xpReward: 20, requiredForStreak: true, done: !!prevDone.sys_water },
+    { id: "sys_ex", isSystem: true, title: `${exTarget} min Exercise / Mobility`, pillar: "Exercise", xpReward: 30, requiredForStreak: true, done: !!prevDone.sys_ex },
+    { id: "sys_read", isSystem: true, title: `Read ${readTarget} Pages`, pillar: "Mind", xpReward: 25, requiredForStreak: true, done: !!prevDone.sys_read },
+    { id: "sys_screen", isSystem: true, title: `Screen Time under ${screenTarget} hrs`, pillar: "Screen Time", xpReward: 20, requiredForStreak: false, done: !!prevDone.sys_screen },
+    { id: "sys_hygiene", isSystem: true, title: "Skincare & Haircare Routine", pillar: "Hygiene", xpReward: 20, requiredForStreak: true, done: !!prevDone.sys_hygiene }
   ];
 
   state.habits = [...systemHabits, ...customHabits];
 }
 
-function applyXp(amount, pillar) {
+function applyXp(amount, pillar, earnCoins = true) {
   state.user.xp += amount;
-  state.user.coins = Math.max(0, state.user.coins + Math.round(amount / 2));
+  if (earnCoins) {
+    state.user.coins = Math.max(0, state.user.coins + Math.round(amount / 2));
+  }
   if (pillar && state.pillarXp[pillar] !== undefined) {
     state.pillarXp[pillar] = Math.max(0, state.pillarXp[pillar] + amount);
   }
@@ -168,12 +137,66 @@ function applyXp(amount, pillar) {
     state.user.level += 1;
     state.user.coins += 25;
   }
-
   while (state.user.xp < 0 && state.user.level > 1) {
     state.user.level -= 1;
     state.user.xp += xpNeededForLevel(state.user.level);
   }
   if (state.user.xp < 0) state.user.xp = 0;
+}
+
+function damageBoss(dmg) {
+  const boss = BOSSES[state.user.bossIndex % BOSSES.length];
+  state.user.bossHp = Math.min(boss.maxHp, state.user.bossHp - dmg);
+
+  if (state.user.bossHp <= 0) {
+    state.user.bossesDefeated += 1;
+    applyXp(boss.xpReward, null, false);
+    state.user.coins += boss.coinReward;
+    state.user.lastLog = `Defeated ${boss.name}! +${boss.xpReward} XP & +${boss.coinReward} coins.`;
+    state.user.bossIndex = (state.user.bossIndex + 1) % BOSSES.length;
+    state.user.bossHp = BOSSES[state.user.bossIndex].maxHp;
+  }
+}
+
+function performDayRollover(newDateStr) {
+  const required = state.habits.filter((h) => h.requiredForStreak);
+  const allRequiredDone = required.length > 0 && required.every((h) => h.done);
+  const doneCount = state.habits.filter((h) => h.done).length;
+
+  state.history[state.user.lastActiveDate] = {
+    completed: doneCount,
+    total: state.habits.length,
+    success: allRequiredDone
+  };
+
+  if (allRequiredDone) {
+    state.user.streak += 1;
+    state.user.bestStreak = Math.max(state.user.bestStreak, state.user.streak);
+    state.user.lastLog = `Day cleared! Streak is now ${state.user.streak} 🔥`;
+  } else if (state.user.streakFreezes > 0) {
+    state.user.streakFreezes -= 1;
+    state.user.lastLog = `Missed required quest — Streak Freeze used! (${state.user.streakFreezes} left)`;
+  } else if (state.user.hardMode) {
+    state.user.streak = 0;
+    applyXp(-30, null, false);
+    state.user.lastLog = `Hard Mode penalty! Streak reset & -30 XP.`;
+  } else {
+    state.user.streak = 0;
+    state.user.lastLog = `Streak reset. Start fresh today.`;
+  }
+
+  state.user.challengeDay = Math.min(66, (state.user.challengeDay || 1) + 1);
+  state.habits.forEach((h) => (h.done = false));
+  generateScaledQuests(true);
+  state.user.lastActiveDate = newDateStr;
+  saveState();
+}
+
+function checkAutoRollover() {
+  const todayLogical = getLogicalDateString(state.user.rolloverHour || 4);
+  if (state.user.onboardingDone && state.user.lastActiveDate !== todayLogical) {
+    performDayRollover(todayLogical);
+  }
 }
 
 function formatToday() {
@@ -207,6 +230,19 @@ function renderPillars() {
   });
 }
 
+function renderBoss() {
+  const boss = BOSSES[state.user.bossIndex % BOSSES.length];
+  document.getElementById("boss-name").textContent = boss.name;
+  document.getElementById("boss-reward").textContent = `+${boss.xpReward} XP • +${boss.coinReward} 🪙`;
+  document.getElementById("boss-hp").textContent = state.user.bossHp;
+  document.getElementById("boss-max-hp").textContent = boss.maxHp;
+  const pct = Math.max(0, Math.min(100, (state.user.bossHp / boss.maxHp) * 100));
+  document.getElementById("boss-bar").style.width = `${pct}%`;
+  document.getElementById("freeze-count").textContent = state.user.streakFreezes;
+  document.getElementById("hardmode-toggle").checked = state.user.hardMode;
+  document.getElementById("system-log").textContent = state.user.lastLog || "";
+}
+
 function render() {
   const day = state.user.challengeDay || 1;
   const week = Math.min(Math.floor((day - 1) / 7) + 1, 10);
@@ -222,26 +258,22 @@ function render() {
   const needed = xpNeededForLevel(state.user.level);
   document.getElementById("xp-current").textContent = state.user.xp;
   document.getElementById("xp-needed").textContent = needed;
-  const pct = Math.min((state.user.xp / needed) * 100, 100);
-  document.getElementById("xp-bar").style.width = `${pct}%`;
+  document.getElementById("xp-bar").style.width = `${Math.min((state.user.xp / needed) * 100, 100)}%`;
 
   const doneCount = state.habits.filter((h) => h.done).length;
   document.getElementById("progress-text").textContent = `${doneCount}/${state.habits.length} done`;
 
   renderPillars();
+  renderBoss();
 
   const list = document.getElementById("habit-list");
   list.innerHTML = "";
-
   state.habits.forEach((habit) => {
     const row = document.createElement("div");
-    row.className =
-      "flex items-center justify-between gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3";
-
+    row.className = "flex items-center justify-between gap-2 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3";
     row.innerHTML = `
       <label class="flex items-center gap-3 flex-1 cursor-pointer">
-        <input type="checkbox" ${habit.done ? "checked" : ""}
-          class="w-5 h-5 accent-red-600 rounded cursor-pointer shrink-0" />
+        <input type="checkbox" ${habit.done ? "checked" : ""} class="w-5 h-5 accent-red-600 rounded cursor-pointer shrink-0" />
         <div>
           <p class="text-sm font-medium ${habit.done ? "habit-done" : ""}">${habit.title}</p>
           <p class="text-[11px] text-zinc-500">
@@ -255,6 +287,7 @@ function render() {
     row.querySelector("input").addEventListener("change", (e) => {
       habit.done = e.target.checked;
       applyXp(habit.done ? habit.xpReward : -habit.xpReward, habit.pillar);
+      damageBoss(habit.done ? habit.xpReward : -habit.xpReward);
       saveState();
       render();
     });
@@ -268,52 +301,71 @@ function render() {
     list.appendChild(row);
   });
 
-  // Show onboarding modal if not completed yet
-  const modal = document.getElementById("onboarding-modal");
-  modal.classList.toggle("hidden", state.user.onboardingDone);
+  document.getElementById("onboarding-modal").classList.toggle("hidden", state.user.onboardingDone);
 }
 
 // Quiz Submission
 document.getElementById("quiz-form").addEventListener("submit", (e) => {
   e.preventDefault();
   state.plan = {
-    water: {
-      now: parseFloat(document.getElementById("q-water-now").value) || 1.5,
-      goal: parseFloat(document.getElementById("q-water-goal").value) || 3.0
-    },
-    sleep: {
-      now: parseFloat(document.getElementById("q-sleep-now").value) || 6,
-      goal: parseFloat(document.getElementById("q-sleep-goal").value) || 8
-    },
-    exercise: {
-      now: parseFloat(document.getElementById("q-ex-now").value) || 15,
-      goal: parseFloat(document.getElementById("q-ex-goal").value) || 45
-    },
-    read: {
-      now: parseFloat(document.getElementById("q-read-now").value) || 5,
-      goal: parseFloat(document.getElementById("q-read-goal").value) || 25
-    },
-    screen: {
-      now: parseFloat(document.getElementById("q-screen-now").value) || 5,
-      goal: parseFloat(document.getElementById("q-screen-goal").value) || 2
-    }
+    water: { now: parseFloat(document.getElementById("q-water-now").value) || 1.5, goal: parseFloat(document.getElementById("q-water-goal").value) || 3.0 },
+    sleep: { now: parseFloat(document.getElementById("q-sleep-now").value) || 6, goal: parseFloat(document.getElementById("q-sleep-goal").value) || 8 },
+    exercise: { now: parseFloat(document.getElementById("q-ex-now").value) || 15, goal: parseFloat(document.getElementById("q-ex-goal").value) || 45 },
+    read: { now: parseFloat(document.getElementById("q-read-now").value) || 5, goal: parseFloat(document.getElementById("q-read-goal").value) || 25 },
+    screen: { now: parseFloat(document.getElementById("q-screen-now").value) || 5, goal: parseFloat(document.getElementById("q-screen-goal").value) || 2 }
   };
   state.user.onboardingDone = true;
+  state.user.lastActiveDate = getLogicalDateString(state.user.rolloverHour || 4);
   generateScaledQuests(true);
   saveState();
   render();
 });
 
-// Retake Quiz & Simulate +7 Days buttons in Progress tab
+// Shop Buttons
+document.querySelectorAll(".shop-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const item = btn.dataset.item;
+    if (item === "freeze" && state.user.coins >= 50) {
+      state.user.coins -= 50;
+      state.user.streakFreezes += 1;
+      state.user.lastLog = "Bought 1 Streak Freeze ❄️";
+    } else if (item === "bomb" && state.user.coins >= 40) {
+      state.user.coins -= 40;
+      damageBoss(40);
+      if (!state.user.lastLog.includes("Defeated")) state.user.lastLog = "Boss Bomb dealt 40 DMG! 💣";
+    } else if (item === "elixir" && state.user.coins >= 35) {
+      state.user.coins -= 35;
+      applyXp(50, null, false);
+      state.user.lastLog = "Drank XP Elixir! +50 XP 🧪";
+    } else {
+      state.user.lastLog = "Not enough coins!";
+    }
+    saveState();
+    render();
+  });
+});
+
+// System Rules & Test Buttons
+document.getElementById("hardmode-toggle").addEventListener("change", (e) => {
+  state.user.hardMode = e.target.checked;
+  saveState();
+});
+
 document.getElementById("retake-quiz-btn").addEventListener("click", () => {
   state.user.onboardingDone = false;
   saveState();
   render();
 });
 
+document.getElementById("sim-day-btn").addEventListener("click", () => {
+  performDayRollover(getLogicalDateString(state.user.rolloverHour || 4) + "_sim_" + Date.now());
+  render();
+});
+
 document.getElementById("sim-week-btn").addEventListener("click", () => {
   state.user.challengeDay = Math.min(66, (state.user.challengeDay || 1) + 7);
   generateScaledQuests(true);
+  state.user.lastLog = `Skipped ahead to Day ${state.user.challengeDay}. Targets updated.`;
   saveState();
   render();
 });
@@ -321,20 +373,15 @@ document.getElementById("sim-week-btn").addEventListener("click", () => {
 // Add Custom Quest
 document.getElementById("add-habit-btn").addEventListener("click", () => {
   const titleInput = document.getElementById("new-title");
-  const pillar = document.getElementById("new-pillar").value;
-  const xp = Math.max(5, parseInt(document.getElementById("new-xp").value, 10) || 20);
-  const requiredForStreak = document.getElementById("new-required").checked;
   const title = titleInput.value.trim();
-
   if (!title) return;
-
   state.habits.push({
     id: "h_" + Date.now(),
     isSystem: false,
     title,
-    pillar,
-    xpReward: xp,
-    requiredForStreak,
+    pillar: document.getElementById("new-pillar").value,
+    xpReward: Math.max(5, parseInt(document.getElementById("new-xp").value, 10) || 20),
+    requiredForStreak: document.getElementById("new-required").checked,
     done: false
   });
   titleInput.value = "";
@@ -348,7 +395,6 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     const target = btn.dataset.tab;
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
     document.getElementById(`tab-${target}`).classList.remove("hidden");
-
     document.querySelectorAll(".nav-btn").forEach((b) => {
       b.classList.toggle("text-red-500", b === btn);
       b.classList.toggle("text-zinc-500", b !== btn);
@@ -356,4 +402,5 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
   });
 });
 
+checkAutoRollover();
 render();
