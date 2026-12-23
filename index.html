@@ -6,6 +6,8 @@
   <title>HabitOS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#dc2626" />
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-screen flex justify-center pb-24">
   <main class="w-full max-w-md px-4 py-6 flex flex-col gap-5">
@@ -269,6 +271,40 @@
               35 🪙
             </button>
           </div>
+        </div>
+      </section>
+       <!-- 66-Day Heatmap -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">66-Day Heatmap</h2>
+          <span id="heatmap-summary" class="text-[11px] text-zinc-400">0 cleared</span>
+        </div>
+        <div id="heatmap-grid" class="grid grid-cols-11 gap-1.5"></div>
+      </section>
+
+      <!-- Season Rank Ladder -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Season Rank Ladder</h2>
+        <div id="rank-ladder" class="grid grid-cols-3 gap-2"></div>
+      </section>
+
+      <!-- Collectible Mantra Cards -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Collectible Mantra Cards</h2>
+        <div id="mantra-cards" class="flex flex-col gap-2"></div>
+      </section>
+
+      <!-- Data Backup & Restore -->
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Data Backup</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="export-btn" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold py-2.5 rounded-xl transition">
+            Export JSON
+          </button>
+          <label class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold py-2.5 rounded-xl text-center cursor-pointer transition">
+            Import JSON
+            <input id="import-input" type="file" accept=".json" class="hidden" />
+          </label>
         </div>
       </section>
 
