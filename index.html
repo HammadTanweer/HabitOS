@@ -27,9 +27,9 @@
       </div>
     </header>
 
-    <!-- Level & XP Card -->
-    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
-      <div class="flex items-center justify-between mb-2">
+    <!-- Level, Rank & 66-Day Card -->
+    <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="text-sm font-semibold">Level <span id="level-num">1</span></span>
           <span id="rank-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-600/20 text-red-400 border border-red-600/30">E-Rank</span>
@@ -38,6 +38,10 @@
       </div>
       <div class="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
         <div id="xp-bar" class="h-full bg-red-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px] text-zinc-400">
+        <span>66-Day Protocol: <strong id="day-counter" class="text-zinc-200">Day 1 / 66</strong></span>
+        <span id="week-badge" class="text-red-400 font-semibold">Week 1</span>
       </div>
     </section>
 
@@ -87,17 +91,129 @@
       </section>
     </div>
 
-    <!-- PLACEHOLDER TABS (We'll build these on Days 5-7) -->
+    <!-- PLACEHOLDER TABS (Days 5 & 6) -->
     <div id="tab-focus" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
       Pomodoro Timer & Book Summaries coming on Day 5.
     </div>
     <div id="tab-health" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
       Workout Logger, Water/Meal Tracker & Journal coming on Day 6.
     </div>
-    <div id="tab-progress" class="tab-panel hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
-      66-Day Heatmap, Boss Fights & Mantra Cards coming on Days 4 & 7.
+
+    <!-- TAB 4: PROGRESS -->
+    <div id="tab-progress" class="tab-panel hidden flex flex-col gap-4">
+      <section class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">66-Day Plan Control</h2>
+        <p class="text-xs text-zinc-400">
+          Your daily quests automatically scale up each week from your baseline to your Day 66 goal.
+        </p>
+        <div class="flex items-center gap-2">
+          <button id="retake-quiz-btn" class="flex-1 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold py-2.5 rounded-xl transition">
+            Retake Diagnostic Quiz
+          </button>
+          <button id="sim-week-btn" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium px-3 py-2.5 rounded-xl transition" title="Preview next week's overload targets">
+            +7 Days
+          </button>
+        </div>
+      </section>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center text-sm text-zinc-400">
+        66-Day Heatmap, Boss Fights & Mantra Cards coming on Days 4 & 7.
+      </div>
     </div>
   </main>
+
+  <!-- Onboarding Diagnostic Quiz Modal -->
+  <div id="onboarding-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 flex flex-col gap-4">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-red-400">System Calibration</span>
+        <h2 class="text-xl font-bold mt-0.5">Build Your 66-Day Plan</h2>
+        <p class="text-xs text-zinc-400 mt-1">
+          Tell the System where you are right now and where you want to be on Day 66. Targets scale up automatically every week.
+        </p>
+      </div>
+
+      <form id="quiz-form" class="flex flex-col gap-3">
+        <!-- Water -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col gap-2">
+          <span class="text-xs font-semibold">💧 Daily Water Intake (Liters)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[11px] text-zinc-400">Current (L)
+              <input id="q-water-now" type="number" step="0.1" min="0.5" max="6" value="1.5"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+            <label class="text-[11px] text-zinc-400">Day 66 Goal (L)
+              <input id="q-water-goal" type="number" step="0.1" min="1" max="6" value="3.0"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Sleep -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col gap-2">
+          <span class="text-xs font-semibold">🌙 Daily Sleep (Hours)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[11px] text-zinc-400">Current (hrs)
+              <input id="q-sleep-now" type="number" step="0.5" min="4" max="10" value="6"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+            <label class="text-[11px] text-zinc-400">Day 66 Goal (hrs)
+              <input id="q-sleep-goal" type="number" step="0.5" min="5" max="10" value="8"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Exercise -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col gap-2">
+          <span class="text-xs font-semibold">💪 Daily Exercise / Movement (Minutes)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[11px] text-zinc-400">Current (min)
+              <input id="q-ex-now" type="number" step="5" min="0" max="180" value="15"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+            <label class="text-[11px] text-zinc-400">Day 66 Goal (min)
+              <input id="q-ex-goal" type="number" step="5" min="10" max="180" value="45"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Reading / Mind -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col gap-2">
+          <span class="text-xs font-semibold">🧠 Daily Reading (Pages)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[11px] text-zinc-400">Current (pages)
+              <input id="q-read-now" type="number" step="1" min="0" max="100" value="5"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+            <label class="text-[11px] text-zinc-400">Day 66 Goal (pages)
+              <input id="q-read-goal" type="number" step="1" min="5" max="100" value="25"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Screen Time -->
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col gap-2">
+          <span class="text-xs font-semibold">📵 Max Recreational Screen Time (Hours)</span>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="text-[11px] text-zinc-400">Current (hrs)
+              <input id="q-screen-now" type="number" step="0.5" min="0.5" max="12" value="5"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+            <label class="text-[11px] text-zinc-400">Day 66 Limit (hrs)
+              <input id="q-screen-goal" type="number" step="0.5" min="0.5" max="8" value="2"
+                class="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-sm text-zinc-100" />
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="mt-2 bg-red-600 hover:bg-red-500 text-white font-semibold text-sm py-3 rounded-xl transition">
+          Generate My 66-Day Plan
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- Bottom Navigation Bar -->
   <nav class="fixed bottom-0 left-0 right-0 bg-zinc-950/95 backdrop-blur border-t border-zinc-800 flex justify-center">
